@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, Edit, Trash2, Save, X, Film, Tv, Radio, UtensilsCrossed, 
   Layers, Settings, Play, Database, FileText, CheckCircle, AlertCircle,
-  Eye, HelpCircle, Star, PlusCircle, Trash, MoveUp, MoveDown, Info
+  Eye, HelpCircle, Star, PlusCircle, Trash, MoveUp, MoveDown, Info, Users
 } from 'lucide-react';
 import { Show, LiveChannel, RamadanRecipe, RadioStation, Season, Episode } from '../types';
 import { LocalDB } from '../lib/db';
@@ -13,7 +13,7 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ onDataChange, onClose }: AdminDashboardProps) {
-  const [activeSection, setActiveSection] = useState<'shows' | 'movies' | 'slides' | 'channels' | 'radio' | 'recipes' | 'turkish-shows' | 'featured-shows'>('shows');
+  const [activeSection, setActiveSection] = useState<'shows' | 'movies' | 'slides' | 'channels' | 'radio' | 'recipes' | 'turkish-shows' | 'featured-shows' | 'users'>('shows');
   
   // States loaded from local DB
   const [shows, setShows] = useState<Show[]>(() => LocalDB.getShows());
@@ -21,6 +21,84 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
   const [channels, setChannels] = useState<LiveChannel[]>(() => LocalDB.getChannels());
   const [stations, setStations] = useState<RadioStation[]>(() => LocalDB.getStations());
   const [recipes, setRecipes] = useState<RamadanRecipe[]>(() => LocalDB.getRecipes());
+
+  // User Management states
+  const [usersList, setUsersList] = useState<Record<string, any>>({});
+  const [editingUserKey, setEditingUserKey] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [newUser, setNewUser] = useState<any>({
+    username: '',
+    email: '',
+    password: '',
+    macAddress: '',
+    isAdmin: false
+  });
+
+  // Load registered users on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('almalaki_registered_users');
+      if (stored) {
+        setUsersList(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.error('Error loading registered users:', e);
+    }
+  }, []);
+
+  const saveUsersList = (updated: Record<string, any>) => {
+    setUsersList(updated);
+    localStorage.setItem('almalaki_registered_users', JSON.stringify(updated));
+  };
+
+  const handleAddUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    const emailKey = newUser.email.toLowerCase().trim();
+    if (!emailKey) return;
+
+    const updated = {
+      ...usersList,
+      [emailKey]: {
+        username: newUser.username,
+        email: newUser.email,
+        password: newUser.password,
+        macAddress: newUser.macAddress,
+        isAdmin: newUser.isAdmin,
+        isGuest: false,
+        createdAt: new Date().toISOString()
+      }
+    };
+    saveUsersList(updated);
+    setNewUser({ username: '', email: '', password: '', macAddress: '', isAdmin: false });
+    setIsAddingNew(false);
+  };
+
+  const handleUpdateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUserKey) return;
+
+    const updated = {
+      ...usersList,
+      [editingUserKey]: {
+        ...usersList[editingUserKey],
+        username: editingUser.username,
+        password: editingUser.password,
+        macAddress: editingUser.macAddress,
+        isAdmin: editingUser.isAdmin
+      }
+    };
+    saveUsersList(updated);
+    setEditingUserKey(null);
+    setEditingUser(null);
+  };
+
+  const handleDeleteUser = (key: string) => {
+    if (confirm('هل أنت متأكد من رغبتك في حذف هذا المشترك نهائياً؟')) {
+      const updated = { ...usersList };
+      delete updated[key];
+      saveUsersList(updated);
+    }
+  };
 
   // Form Editing states
   const [editingShow, setEditingShow] = useState<Partial<Show> | null>(null);
@@ -355,13 +433,14 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
         </div>
 
         {/* Stats Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           {[
             { label: 'السلايدر الرئيسي', value: slides.length, sub: 'معروض بالرئيسية', icon: Layers, color: 'text-amber-400' },
             { label: 'الأعمال الفنية', value: shows.length, sub: 'أفلام ومسلسلات', icon: Film, color: 'text-rose-400' },
             { label: 'القنوات الحية', value: channels.length, sub: 'بث مباشر', icon: Tv, color: 'text-sky-400' },
             { label: 'الإذاعات الصوتية', value: stations.length, sub: 'راديو مباشر', icon: Radio, color: 'text-emerald-400' },
-            { label: 'طبخات رمضان', value: recipes.length, sub: 'وصفات سفرة الإفطار', icon: UtensilsCrossed, color: 'text-purple-400' }
+            { label: 'طبخات رمضان', value: recipes.length, sub: 'سفرة الإفطار', icon: UtensilsCrossed, color: 'text-purple-400' },
+            { label: 'المشتركون والعملاء', value: Object.keys(usersList).length, sub: 'مسجلون بالنظام', icon: Users, color: 'text-blue-400' }
           ].map((stat, i) => {
             const Icon = stat.icon;
             return (
@@ -391,7 +470,8 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
               { id: 'slides', label: 'التحكم في السلايدر', icon: Layers, count: slides.length },
               { id: 'channels', label: 'البث المباشر (القنوات)', icon: Tv, count: channels.length },
               { id: 'radio', label: 'إذاعات الراديو', icon: Radio, count: stations.length },
-              { id: 'recipes', label: 'المطبخ والطبخات', icon: UtensilsCrossed, count: recipes.length }
+              { id: 'recipes', label: 'المطبخ والطبخات', icon: UtensilsCrossed, count: recipes.length },
+              { id: 'users', label: 'إدارة المشتركين', icon: Users, count: Object.keys(usersList).length }
             ].map((sec) => {
               const Icon = sec.icon;
               return (
@@ -440,11 +520,12 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
                   {activeSection === 'channels' && 'البث المباشر وقنوات التلفاز'}
                   {activeSection === 'radio' && 'المحطات الإذاعية الحية'}
                   {activeSection === 'recipes' && 'أطباق ومشروبات رمضان'}
+                  {activeSection === 'users' && 'حسابات المشتركين والأعضاء'}
                 </span>
               </h2>
 
               {/* Show add button (except slide because slide chooses from existing shows) */}
-              {!editingShow && !editingChannel && !editingStation && !editingRecipe && !editingSlide && !isAddingNew && (
+              {!editingShow && !editingChannel && !editingStation && !editingRecipe && !editingSlide && !editingUser && !isAddingNew && (
                 <button
                   onClick={() => {
                     setIsAddingNew(true);
@@ -455,6 +536,7 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
                     if (activeSection === 'channels') setEditingChannel({ isLive: true, viewersCount: '3.4K' });
                     if (activeSection === 'radio') setEditingStation({ frequency: '99.9 FM' });
                     if (activeSection === 'recipes') setEditingRecipe({ time: '35 دقيقة', ingredients: ['مكون 1'], steps: ['خطوة 1'] });
+                    if (activeSection === 'users') setNewUser({ username: '', email: '', password: '', macAddress: '', isAdmin: false });
                     if (activeSection === 'slides') {
                       setEditingSlide({ 
                         title: '', 
@@ -1931,6 +2013,240 @@ export default function AdminDashboard({ onDataChange, onClose }: AdminDashboard
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* SUBSECTION: USER / SUBSCRIBER MANAGEMENT */}
+            {/* ========================================================================= */}
+            {activeSection === 'users' && (
+              <div className="text-right" dir="rtl">
+                
+                {/* Form to add user */}
+                {isAddingNew && (
+                  <form onSubmit={handleAddUser} className="space-y-4 bg-gray-900/40 p-5 rounded-xl border border-gray-800">
+                    <h3 className="text-sm font-bold text-primary pb-2 border-b border-gray-800">إضافة مشترك أو عضو جديد</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">الاسم الكامل / اسم المستخدم <span className="text-rose-500">*</span></label>
+                        <input
+                          type="text"
+                          required
+                          value={newUser.username}
+                          onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none"
+                          placeholder="مثال: محمد الحربي"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">البريد الإلكتروني / اسم الحساب <span className="text-rose-500">*</span></label>
+                        <input
+                          type="text"
+                          required
+                          value={newUser.email}
+                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none"
+                          placeholder="example@domain.com أو معرف الدخول"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">كلمة المرور <span className="text-rose-500">*</span></label>
+                        <input
+                          type="password"
+                          required
+                          value={newUser.password}
+                          onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none"
+                          placeholder="لا تقل عن 6 أحرف"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">عنوان جهاز الاستقبال (MAC Address)</label>
+                        <input
+                          type="text"
+                          value={newUser.macAddress}
+                          onChange={(e) => setNewUser({ ...newUser, macAddress: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none font-mono"
+                          placeholder="00:11:22:33:44:55 (اختياري)"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 mt-2 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          id="new-is-admin"
+                          checked={newUser.isAdmin}
+                          onChange={(e) => setNewUser({ ...newUser, isAdmin: e.target.checked })}
+                          className="accent-primary w-4 h-4"
+                        />
+                        <label htmlFor="new-is-admin" className="text-xs font-bold text-gray-300 cursor-pointer">منح هذا المستخدم صلاحية مدير النظام الكاملة (أدمن)</label>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 justify-end pt-2 border-t border-gray-800">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingNew(false)}
+                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all cursor-pointer"
+                      >
+                        إلغاء
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 bg-primary hover:bg-opacity-90 text-xs font-bold rounded-lg text-white transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>حفظ وإضافة المشترك</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Form to edit user */}
+                {editingUserKey && editingUser && (
+                  <form onSubmit={handleUpdateUser} className="space-y-4 bg-gray-900/40 p-5 rounded-xl border border-gray-800">
+                    <h3 className="text-sm font-bold text-primary pb-2 border-b border-gray-800">
+                      تعديل بيانات المشترك: <span className="text-white font-black">{editingUserKey}</span>
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">الاسم الكامل / اسم العضو</label>
+                        <input
+                          type="text"
+                          required
+                          value={editingUser.username || ''}
+                          onChange={(e) => setEditingUser({ ...editingUser, username: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">كلمة المرور الجديدة</label>
+                        <input
+                          type="text"
+                          required
+                          value={editingUser.password || ''}
+                          onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-gray-400">عنوان جهاز الاستقبال (MAC Address)</label>
+                        <input
+                          type="text"
+                          value={editingUser.macAddress || ''}
+                          onChange={(e) => setEditingUser({ ...editingUser, macAddress: e.target.value })}
+                          className="bg-gray-900 border border-gray-800 focus:border-primary text-xs rounded p-2.5 text-white outline-none font-mono"
+                          placeholder="FF:FF:FF:FF:FF:FF"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 mt-4 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          id="edit-is-admin"
+                          checked={editingUser.isAdmin || false}
+                          onChange={(e) => setEditingUser({ ...editingUser, isAdmin: e.target.checked })}
+                          className="accent-primary w-4 h-4"
+                        />
+                        <label htmlFor="edit-is-admin" className="text-xs font-bold text-gray-300 cursor-pointer">منح هذا المشترك رتبة مدير النظام (أدمن)</label>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 justify-end pt-2 border-t border-gray-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingUserKey(null);
+                          setEditingUser(null);
+                        }}
+                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all cursor-pointer"
+                      >
+                        إلغاء
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 bg-primary hover:bg-opacity-90 text-xs font-bold rounded-lg text-white transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>تحديث البيانات</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* List of active users */}
+                {!isAddingNew && !editingUserKey && (
+                  <div className="space-y-4">
+                    <div className="bg-slate-950/40 p-4 rounded-xl border border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-3 text-right">
+                      <div>
+                        <span className="text-xs font-bold text-white block">دليل المشتركين والحسابات النشطة</span>
+                        <span className="text-[10px] text-gray-500">مجموع المشتركين المسجلين محلياً والنشطين على النظام.</span>
+                      </div>
+                      <div className="text-xs bg-[#FF5733]/10 border border-[#FF5733]/20 px-3 py-1.5 rounded-lg text-[#FF5733] font-black w-fit">
+                        🔑 كلمة مرور الأدمن الافتراضية: admin
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {Object.keys(usersList).map((key) => {
+                        const u = usersList[key];
+                        return (
+                          <div 
+                            key={key} 
+                            className="bg-gray-900/30 border border-gray-800 hover:border-gray-700 rounded-xl p-4 transition-all flex flex-col justify-between"
+                          >
+                            <div className="flex justify-between items-start mb-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black shrink-0">
+                                  {u.username ? u.username.slice(0, 1) : u.email.slice(0, 1)}
+                                </div>
+                                <div className="min-w-0">
+                                  <h4 className="text-xs font-extrabold text-white truncate flex items-center gap-1.5">
+                                    <span>{u.username || 'بدون اسم'}</span>
+                                    {u.isAdmin && (
+                                      <span className="bg-red-500/10 border border-red-500/30 text-red-400 text-[8px] font-black px-1.5 py-0.5 rounded-full">تاج الأدمن</span>
+                                    )}
+                                  </h4>
+                                  <span className="text-[10px] text-gray-500 font-mono block truncate">{u.email}</span>
+                                </div>
+                              </div>
+
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingUserKey(key);
+                                    setEditingUser({ ...u });
+                                  }}
+                                  className="p-1.5 text-blue-400 hover:bg-blue-950/45 rounded transition-all cursor-pointer"
+                                  title="تعديل الحساب"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteUser(key)}
+                                  disabled={u.email === 'abdulhamid@admin.com' || u.email === 'admin'}
+                                  className="p-1.5 text-rose-500 hover:bg-rose-950/45 rounded transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                  title="حذف الحساب"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-[10px] border-t border-gray-800/80 pt-2.5">
+                              <div>
+                                <span className="text-gray-500 font-semibold block">كلمة المرور</span>
+                                <span className="text-gray-300 font-mono font-bold block bg-gray-950/30 rounded px-1.5 py-0.5 w-fit mt-0.5">{u.password}</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500 font-semibold block">عنوان الماك MAC</span>
+                                <span className="text-gray-300 font-mono block truncate mt-0.5">{u.macAddress || 'لم يربط'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

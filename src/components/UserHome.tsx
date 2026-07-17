@@ -630,8 +630,8 @@ export default function UserHome({ onAdminLogin, onNavigate }: { onAdminLogin: (
   const filteredItems = searchQuery.trim() === ''
     ? []
     : searchItems.filter(item => 
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()))
+        (item.name || '').toLowerCase().includes((searchQuery || '').toLowerCase()) ||
+        (item.description && (item.description || '').toLowerCase().includes((searchQuery || '').toLowerCase()))
       );
 
   const getDisplaySearchItems = () => {
@@ -811,7 +811,7 @@ export default function UserHome({ onAdminLogin, onNavigate }: { onAdminLogin: (
   const handleCardClick = (cardItem: any) => {
     // Try to find a matching item in the database
     const found = searchItems.find(
-      (dbItem) => dbItem.name.trim().toLowerCase() === cardItem.name.trim().toLowerCase()
+      (dbItem) => (dbItem.name || '').trim().toLowerCase() === (cardItem.name || '').trim().toLowerCase()
     );
     if (found) {
       startPlayingItem(found);
@@ -1734,6 +1734,9 @@ export default function UserHome({ onAdminLogin, onNavigate }: { onAdminLogin: (
             isOpen={isProfileOpen} 
             onClose={() => setIsProfileOpen(false)} 
             onSignOut={onAdminLogin} 
+            favorites={[]}
+            shows={[]}
+            onShowClick={() => {}}
           />
         )}
       </AnimatePresence>

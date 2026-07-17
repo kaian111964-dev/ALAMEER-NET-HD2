@@ -50,7 +50,7 @@ const MOVIES_SUBCATEGORIES = [
 
 export function getChannelImage(name: string, currentImage: string): string {
   if (currentImage && currentImage.startsWith('http')) return currentImage;
-  const n = name.toLowerCase().trim();
+  const n = (name || '').toString().toLowerCase().trim();
   if (n.includes('bein hd') || n.includes('beinhd')) return 'https://www3.0zz0.com/2022/04/17/08/827811112.png';
   if (n.includes('bein sd') || n.includes('beinsd')) return 'https://www3.0zz0.com/2022/04/17/08/827811112.png';
   if (n.includes('bein low') || n.includes('beinlow')) return 'https://www3.0zz0.com/2022/04/17/08/827811112.png';

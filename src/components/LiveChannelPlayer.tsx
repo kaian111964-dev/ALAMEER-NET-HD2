@@ -38,7 +38,7 @@ export default function LiveChannelPlayer({ streamUrl, title }: LiveChannelPlaye
     video.volume = volume / 100;
     video.muted = isMuted;
 
-    const isHls = streamUrl.toLowerCase().includes('.m3u8');
+    const isHls = (streamUrl || '').toLowerCase().includes('.m3u8');
 
     if (isHls) {
       if (Hls.isSupported()) {

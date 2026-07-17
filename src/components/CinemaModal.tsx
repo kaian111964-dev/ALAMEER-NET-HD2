@@ -106,7 +106,7 @@ export default function CinemaModal({ show, onClose }: CinemaModalProps) {
     video.volume = volume / 100;
     video.muted = isMuted;
 
-    const isHls = videoSrc.toLowerCase().includes('.m3u8');
+    const isHls = (videoSrc || '').toLowerCase().includes('.m3u8');
 
     if (isHls) {
       if (Hls.isSupported()) {

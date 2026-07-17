@@ -20,6 +20,8 @@ import LiveChannelPlayer from './components/LiveChannelPlayer';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
 import AdminDashboard from './components/AdminDashboard';
+import Login from './components/Login';
+import UserProfileModal from './components/UserProfileModal';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('home');
@@ -38,7 +40,15 @@ export default function App() {
   const [selectedShow, setSelectedShow] = useState<Show | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<RamadanRecipe | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{ email: string; username?: string; isAdmin?: boolean } | null>(() => {
+    try {
+      const stored = localStorage.getItem('almalaki_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
+    }
+  });
   const [prevTab, setPrevTab] = useState<string>('home');
 
   const handleShowClick = (show: Show) => {
@@ -196,7 +206,7 @@ export default function App() {
     }
 
     // Auth User
-    const storedUser = localStorage.getItem('estiraha_user');
+    const storedUser = localStorage.getItem('almalaki_user');
     if (storedUser) {
       setCurrentUser(JSON.parse(storedUser));
     }
@@ -223,35 +233,9 @@ export default function App() {
   };
 
   // Auth Handling
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput.trim() || !passwordInput.trim()) return;
-
-    if (emailInput.trim() === 'admin' && passwordInput.trim() === 'admin') {
-      const user = { email: 'admin' };
-      setCurrentUser(user);
-      localStorage.setItem('estiraha_user', JSON.stringify(user));
-      setAuthSuccessMsg('مرحباً بك يا مدير المنصة! تم تسجيل دخول لوحة التحكم بنجاح.');
-      
-      setTimeout(() => {
-        setActiveTab('admin');
-      }, 1000);
-    } else {
-      const user = { email: emailInput };
-      setCurrentUser(user);
-      localStorage.setItem('estiraha_user', JSON.stringify(user));
-      setAuthSuccessMsg('تم تسجيل الدخول بنجاح! أهلاً بك في منصتك المميزة.');
-    }
-    
-    setTimeout(() => {
-      setIsAuthModalOpen(false);
-      setAuthSuccessMsg('');
-    }, 2000);
-  };
-
   const handleLogout = () => {
     setCurrentUser(null);
-    localStorage.removeItem('estiraha_user');
+    localStorage.removeItem('almalaki_user');
   };
 
   // Add live stream chat comment
@@ -318,9 +302,9 @@ export default function App() {
 
     if (searchQuery.trim()) {
       shows = shows.filter(s => 
-        s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.description.toLowerCase().includes(searchQuery.toLowerCase())
+        (s.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.category || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.description || '').toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
@@ -399,6 +383,24 @@ export default function App() {
     );
   };
 
+  if (!currentUser) {
+    return (
+      <Login 
+        onLogin={(isAdmin) => {
+          const storedUser = localStorage.getItem('almalaki_user');
+          if (storedUser) {
+            setCurrentUser(JSON.parse(storedUser));
+          }
+          if (isAdmin) {
+            setActiveTab('admin');
+          } else {
+            setActiveTab('home');
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0F172A] text-white flex flex-col font-sans selection:bg-primary selection:text-white pb-16 md:pb-0">
       
@@ -410,6 +412,7 @@ export default function App() {
         currentUser={currentUser}
         onAuthClick={() => setIsAuthModalOpen(true)}
         onLogout={handleLogout}
+        onProfileClick={() => setIsProfileModalOpen(true)}
       />
 
       {/* Main content wrapper */}
@@ -1245,83 +1248,56 @@ export default function App() {
       </AnimatePresence>
 
 
-      {/* MODAL: AUTH / SIGN IN (PRE-POPULATED) */}
+      {/* MODAL: AUTH / SIGN IN (PROFESSIONAL DYNAMIC VIEW) */}
       <AnimatePresence>
         {isAuthModalOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[210] bg-black/85 backdrop-blur-sm p-4 flex items-center justify-center"
+            className="fixed inset-0 z-[210] bg-slate-950 overflow-y-auto"
           >
-            <motion.div
-              initial={{ scale: 0.95, y: 15 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 15 }}
-              className="bg-[#0F172A] w-full max-w-md rounded-2xl border border-gray-800 p-6 space-y-6 relative text-right shadow-2xl"
-            >
-              <button
-                onClick={() => setIsAuthModalOpen(false)}
-                className="absolute top-4 left-4 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-white bg-gray-800/40 rounded-full cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="text-center space-y-1">
-                <div className="font-sans font-black text-3xl text-white flex items-center justify-center gap-1.5 mb-2 select-none" id="auth-modal-logo">
-                  <span className="font-extrabold text-white">أستراحة</span>
-                  <span className="bg-gradient-to-r from-amber-400 to-primary bg-clip-text text-transparent font-black">الأمير</span>
-                  <span className="bg-primary/20 text-primary border border-primary/35 text-xs px-2 py-0.5 rounded font-bold">نت</span>
-                </div>
-                <h3 className="font-bold text-lg text-white">تسجيل الدخول للمنصة</h3>
-                <p className="text-xs text-gray-400">سجل الآن للوصول لقائمتك المفضلة وكتابة التعليقات والمشاهدة بدقة عالية.</p>
-              </div>
-
-              {authSuccessMsg ? (
-                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-4 rounded-lg text-center text-xs font-bold flex flex-col items-center gap-2">
-                  <CheckCircle className="w-6 h-6 text-emerald-400 animate-bounce" />
-                  <span>{authSuccessMsg}</span>
-                </div>
-              ) : (
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-gray-300">البريد الإلكتروني</label>
-                    <input
-                      type="email"
-                      value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      className="w-full bg-gray-900 border border-gray-800 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-primary text-left"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-gray-300">كلمة المرور</label>
-                    <input
-                      type="password"
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      className="w-full bg-gray-900 border border-gray-800 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-primary text-left font-mono"
-                      required
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full bg-primary hover:bg-opacity-95 text-white py-3 rounded-lg font-bold text-xs transition-all duration-300 shadow-lg shadow-primary/25 cursor-pointer"
-                  >
-                    تسجيل الدخول الفوري
-                  </button>
-                </form>
-              )}
-
-              <div className="text-center pt-2">
-                <span className="text-[10px] text-gray-500 block leading-normal">
-                  هذا محاكي لتسجيل الدخول للحفاظ على الخصوصية. البيانات مدخلة ومثبتة محلياً لراحتك.
-                </span>
-              </div>
-            </motion.div>
+            <Login 
+              onLogin={(isAdmin) => {
+                const storedUser = localStorage.getItem('almalaki_user');
+                if (storedUser) {
+                  setCurrentUser(JSON.parse(storedUser));
+                }
+                setIsAuthModalOpen(false);
+                if (isAdmin) {
+                  setActiveTab('admin');
+                } else {
+                  setActiveTab('home');
+                }
+              }}
+              onBack={() => setIsAuthModalOpen(false)}
+            />
           </motion.div>
+        )}
+      </AnimatePresence>
+
+
+      {/* MODAL: USER PROFILE & FAVORITES */}
+      <AnimatePresence>
+        {isProfileModalOpen && (
+          <UserProfileModal 
+            isOpen={isProfileModalOpen}
+            onClose={() => setIsProfileModalOpen(false)}
+            onSignOut={handleLogout}
+            favorites={favorites}
+            shows={dbShows}
+            onShowClick={(show) => handleShowClick(show)}
+            onUserUpdate={() => {
+              try {
+                const stored = localStorage.getItem('almalaki_user');
+                if (stored) {
+                  setCurrentUser(JSON.parse(stored));
+                }
+              } catch (e) {
+                console.error(e);
+              }
+            }}
+          />
         )}
       </AnimatePresence>
 

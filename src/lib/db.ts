@@ -78,6 +78,79 @@ export function initializeDB() {
     ];
     localStorage.setItem(KEYS.COMMENTS, JSON.stringify(initialComments));
   }
+
+  // Initialize local users list
+  if (!localStorage.getItem('almalaki_registered_users')) {
+    const initialUsers = {
+      'admin': {
+        username: 'أبو عبد الحميد المدير العام',
+        email: 'admin',
+        password: 'admin',
+        isAdmin: true,
+        isGuest: false,
+        macAddress: 'FF:FF:FF:FF:FF:FF',
+        createdAt: new Date().toISOString()
+      },
+      'abdulhamid@admin.com': {
+        username: 'أبو عبد الحميد المدير العام',
+        email: 'abdulhamid@admin.com',
+        password: 'admin',
+        isAdmin: true,
+        isGuest: false,
+        macAddress: '00:1A:2B:3C:4D:5E',
+        createdAt: new Date().toISOString()
+      },
+      'nawaf@almalaki.com': {
+        username: 'نواف العتيبي',
+        email: 'nawaf@almalaki.com',
+        password: 'password',
+        isAdmin: false,
+        isGuest: false,
+        macAddress: '11:22:33:44:55:66',
+        createdAt: new Date().toISOString()
+      },
+      'sara@almalaki.com': {
+        username: 'سارة الأحمد',
+        email: 'sara@almalaki.com',
+        password: 'password',
+        isAdmin: false,
+        isGuest: false,
+        macAddress: 'AA:BB:CC:DD:EE:FF',
+        createdAt: new Date().toISOString()
+      }
+    };
+    localStorage.setItem('almalaki_registered_users', JSON.stringify(initialUsers));
+  }
+}
+
+// Helper to safely convert Firebase Realtime Database data into a clean array
+function ensureArray<T>(data: any): T[] {
+  if (!data) return [];
+  if (Array.isArray(data)) {
+    return data.map((item, index) => {
+      if (item && typeof item === 'object') {
+        const anyItem = item as any;
+        if (!anyItem.id) {
+          anyItem.id = `item_${index}`;
+        }
+      }
+      return item;
+    });
+  }
+  if (typeof data === 'object') {
+    const keys = Object.keys(data);
+    return keys.map((key) => {
+      const item = data[key];
+      if (item && typeof item === 'object') {
+        const anyItem = item as any;
+        if (!anyItem.id) {
+          anyItem.id = key;
+        }
+      }
+      return item;
+    }).filter(item => item !== null && item !== undefined);
+  }
+  return [];
 }
 
 // Initialize Local Storage
@@ -90,7 +163,8 @@ export function setupFirebaseSync() {
     onValue(ref(db, 'slides'), (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        localStorage.setItem(KEYS.SLIDES, JSON.stringify(data));
+        const arr = ensureArray<Show>(data);
+        localStorage.setItem(KEYS.SLIDES, JSON.stringify(arr));
         window.dispatchEvent(new Event('db-sync'));
       } else {
         // Remote DB is empty, auto-seed it with our local seed data
@@ -104,7 +178,8 @@ export function setupFirebaseSync() {
     onValue(ref(db, 'shows'), (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        localStorage.setItem(KEYS.SHOWS, JSON.stringify(data));
+        const arr = ensureArray<Show>(data);
+        localStorage.setItem(KEYS.SHOWS, JSON.stringify(arr));
         window.dispatchEvent(new Event('db-sync'));
       } else {
         // Remote DB is empty, auto-seed it with our local seed data
@@ -118,7 +193,8 @@ export function setupFirebaseSync() {
     onValue(ref(db, 'channels'), (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        localStorage.setItem(KEYS.CHANNELS, JSON.stringify(data));
+        const arr = ensureArray<LiveChannel>(data);
+        localStorage.setItem(KEYS.CHANNELS, JSON.stringify(arr));
         window.dispatchEvent(new Event('db-sync'));
       } else {
         // Remote DB is empty, auto-seed it with our local seed data
@@ -132,7 +208,8 @@ export function setupFirebaseSync() {
     onValue(ref(db, 'stations'), (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        localStorage.setItem(KEYS.STATIONS, JSON.stringify(data));
+        const arr = ensureArray<RadioStation>(data);
+        localStorage.setItem(KEYS.STATIONS, JSON.stringify(arr));
         window.dispatchEvent(new Event('db-sync'));
       } else {
         // Remote DB is empty, auto-seed it with our local seed data
@@ -146,7 +223,8 @@ export function setupFirebaseSync() {
     onValue(ref(db, 'recipes'), (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        localStorage.setItem(KEYS.RECIPES, JSON.stringify(data));
+        const arr = ensureArray<RamadanRecipe>(data);
+        localStorage.setItem(KEYS.RECIPES, JSON.stringify(arr));
         window.dispatchEvent(new Event('db-sync'));
       } else {
         // Remote DB is empty, auto-seed it with our local seed data
@@ -178,7 +256,11 @@ export const LocalDB = {
   // ---- SLIDES ----
   getSlides(): Show[] {
     const data = localStorage.getItem(KEYS.SLIDES);
-    return data ? JSON.parse(data) : [];
+    try {
+      return data ? ensureArray<Show>(JSON.parse(data)) : [];
+    } catch {
+      return [];
+    }
   },
   saveSlides(slides: Show[]): void {
     localStorage.setItem(KEYS.SLIDES, JSON.stringify(slides));
@@ -192,7 +274,11 @@ export const LocalDB = {
   // ---- SHOWS ----
   getShows(): Show[] {
     const data = localStorage.getItem(KEYS.SHOWS);
-    return data ? JSON.parse(data) : [];
+    try {
+      return data ? ensureArray<Show>(JSON.parse(data)) : [];
+    } catch {
+      return [];
+    }
   },
   saveShows(shows: Show[]): void {
     localStorage.setItem(KEYS.SHOWS, JSON.stringify(shows));
@@ -230,7 +316,11 @@ export const LocalDB = {
   // ---- CHANNELS ----
   getChannels(): LiveChannel[] {
     const data = localStorage.getItem(KEYS.CHANNELS);
-    return data ? JSON.parse(data) : [];
+    try {
+      return data ? ensureArray<LiveChannel>(JSON.parse(data)) : [];
+    } catch {
+      return [];
+    }
   },
   saveChannels(channels: LiveChannel[]): void {
     localStorage.setItem(KEYS.CHANNELS, JSON.stringify(channels));
@@ -261,7 +351,11 @@ export const LocalDB = {
   // ---- STATIONS ----
   getStations(): RadioStation[] {
     const data = localStorage.getItem(KEYS.STATIONS);
-    return data ? JSON.parse(data) : [];
+    try {
+      return data ? ensureArray<RadioStation>(JSON.parse(data)) : [];
+    } catch {
+      return [];
+    }
   },
   saveStations(stations: RadioStation[]): void {
     localStorage.setItem(KEYS.STATIONS, JSON.stringify(stations));
@@ -292,7 +386,11 @@ export const LocalDB = {
   // ---- RECIPES ----
   getRecipes(): RamadanRecipe[] {
     const data = localStorage.getItem(KEYS.RECIPES);
-    return data ? JSON.parse(data) : [];
+    try {
+      return data ? ensureArray<RamadanRecipe>(JSON.parse(data)) : [];
+    } catch {
+      return [];
+    }
   },
   saveRecipes(recipes: RamadanRecipe[]): void {
     localStorage.setItem(KEYS.RECIPES, JSON.stringify(recipes));

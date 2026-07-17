@@ -6,9 +6,10 @@ interface HeaderProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onSearchClick: () => void;
-  currentUser: { email: string } | null;
+  currentUser: { email: string; username?: string; isAdmin?: boolean } | null;
   onAuthClick: () => void;
   onLogout: () => void;
+  onProfileClick: () => void;
 }
 
 export default function Header({
@@ -18,6 +19,7 @@ export default function Header({
   currentUser,
   onAuthClick,
   onLogout,
+  onProfileClick,
 }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -30,8 +32,10 @@ export default function Header({
     { id: 'favorites', label: 'المفضلة' },
   ];
 
-  // Show admin link permanently for developer & control access
-  navLinks.push({ id: 'admin', label: '🛠️ لوحة التحكم' });
+  // Show admin link ONLY if the logged in user is admin (abdulhamid@admin.com)
+  if (currentUser && (currentUser.email === 'abdulhamid@admin.com' || currentUser.isAdmin === true)) {
+    navLinks.push({ id: 'admin', label: '🛠️ لوحة التحكم' });
+  }
 
   return (
     <>
@@ -78,20 +82,18 @@ export default function Header({
 
             {/* Auth Button */}
             {currentUser ? (
-              <div className="hidden md:flex items-center gap-3 bg-gray-800/60 px-4 py-2 rounded-full border border-gray-700">
-                <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-xs text-white font-bold uppercase select-none">
+              <div 
+                onClick={onProfileClick}
+                className="hidden md:flex items-center gap-3 bg-gray-800/60 hover:bg-gray-800/95 px-4 py-2 rounded-full border border-gray-700 cursor-pointer transition-all duration-300"
+                title="الملف الشخصي والمفضلة"
+              >
+                <div className="w-6 h-6 rounded-full bg-[#FF5733] flex items-center justify-center text-xs text-white font-bold uppercase select-none">
                   {currentUser.email.slice(0, 1)}
                 </div>
-                <span className="text-xs text-gray-200 font-medium truncate max-w-[120px]" title={currentUser.email}>
-                  {currentUser.email.split('@')[0]}
+                <span className="text-xs text-gray-200 font-bold truncate max-w-[120px]" title={currentUser.email}>
+                  {currentUser.username || currentUser.email.split('@')[0]}
                 </span>
-                <button
-                  onClick={onLogout}
-                  className="text-gray-400 hover:text-primary transition-colors cursor-pointer"
-                  title="تسجيل الخروج"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
+                <span className="text-[10px] text-[#FF5733] font-extrabold select-none shrink-0 bg-[#FF5733]/15 px-2 py-0.5 rounded-full border border-[#FF5733]/20">👤 ملفي</span>
               </div>
             ) : (
               <button
@@ -173,14 +175,26 @@ export default function Header({
               <div className="mt-auto">
                 {currentUser ? (
                   <div className="flex flex-col space-y-3 bg-gray-800/40 p-4 rounded-xl border border-gray-800">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm text-white font-bold uppercase">
+                    <button
+                      onClick={() => {
+                        onProfileClick();
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 bg-slate-900 hover:bg-slate-850 p-2.5 rounded-lg border border-gray-700 cursor-pointer text-right transition-colors"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm text-white font-bold uppercase shrink-0">
                         {currentUser.email.slice(0, 1)}
                       </div>
-                      <span className="text-sm text-gray-200 font-medium truncate">
-                        {currentUser.email}
-                      </span>
-                    </div>
+                      <div className="flex-grow min-w-0">
+                        <span className="text-xs text-gray-200 font-bold block truncate">
+                          {currentUser.username || currentUser.email.split('@')[0]}
+                        </span>
+                        <span className="text-[10px] text-gray-500 block truncate">
+                          {currentUser.email}
+                        </span>
+                      </div>
+                      <span className="text-xs text-amber-500 font-black shrink-0">⚙️ ملفي</span>
+                    </button>
                     <button
                       onClick={() => {
                         onLogout();

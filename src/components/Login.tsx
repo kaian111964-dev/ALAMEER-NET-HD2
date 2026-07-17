@@ -81,12 +81,14 @@ export default function Login({ onLogin, onBack }: LoginProps) {
 
     // 1. Direct Admin Credential Checks (both traditional and new formats)
     if (
+      (emailTrimmed === 'abdulhamid@admin.com' && passwordTrimmed === 'admin') ||
+      (emailTrimmed === 'admin' && passwordTrimmed === 'admin') ||
       (emailTrimmed === 'admin123' && passwordTrimmed === 'admin123') ||
       (emailTrimmed === 'admin@almalaki.com' && passwordTrimmed === 'admin123')
     ) {
       const adminSession = {
-        email: 'admin@almalaki.com',
-        username: 'المدير العام',
+        email: emailTrimmed === 'admin' ? 'abdulhamid@admin.com' : emailTrimmed,
+        username: 'أبو عبد الحميد المدير العام',
         isGuest: false,
         isAdmin: true,
         loginTime: new Date().toISOString()
@@ -102,27 +104,45 @@ export default function Login({ onLogin, onBack }: LoginProps) {
       return;
     }
 
-    // 2. Standard User Authentication in Firebase
+    // 2. Standard User Authentication with Firebase or Local Fallback
     try {
-      if (!emailTrimmed.includes('@')) {
-        setError('يرجى إدخال بريد إلكتروني صالح.');
-        setLoading(false);
-        return;
+      let userData: any = null;
+      const emailSafe = emailTrimmed.replace(/\./g, '_');
+
+      // Fast timeout helper
+      const withTimeout = async <T,>(promise: Promise<T>, timeoutMs = 1500): Promise<T> => {
+        return Promise.race([
+          promise,
+          new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
+        ]);
+      };
+
+      // Try Firebase first with a fast 1500ms timeout
+      try {
+        const dbRef = ref(db);
+        const snapshot = await withTimeout(get(child(dbRef, `users/${emailSafe}`)), 1500);
+        if (snapshot.exists()) {
+          userData = snapshot.val();
+        }
+      } catch (fbErr) {
+        console.warn('Firebase query timed out or failed, falling back to local database.', fbErr);
       }
 
-      const emailSafe = emailTrimmed.replace(/\./g, '_');
-      const dbRef = ref(db);
-      const snapshot = await get(child(dbRef, `users/${emailSafe}`));
+      // If not found in Firebase or Firebase failed/timed out, look in local storage
+      if (!userData) {
+        const localUsersStr = localStorage.getItem('almalaki_registered_users');
+        const localUsers = localUsersStr ? JSON.parse(localUsersStr) : {};
+        userData = localUsers[emailTrimmed.toLowerCase().trim()] || localUsers[emailSafe] || localUsers[emailTrimmed];
+      }
 
-      if (snapshot.exists()) {
-        const userData = snapshot.val();
+      if (userData) {
         if (userData.password === passwordTrimmed) {
           const userSession = {
             email: userData.email,
             username: userData.username,
             macAddress: loginMac || userData.macAddress || '',
             isGuest: false,
-            isAdmin: false,
+            isAdmin: userData.isAdmin === true || userData.email === 'admin@almalaki.com' || userData.email === 'abdulhamid@admin.com',
             loginTime: new Date().toISOString()
           };
 
@@ -133,7 +153,7 @@ export default function Login({ onLogin, onBack }: LoginProps) {
           setSuccess(`تم تسجيل الدخول بنجاح! أهلاً بك ${userData.username}`);
           setTimeout(() => {
             setLoading(false);
-            onLogin(false); // home page
+            onLogin(userSession.isAdmin); // Redirect correctly
           }, 1000);
         } else {
           setError('كلمة المرور غير صحيحة!');
@@ -179,50 +199,66 @@ export default function Login({ onLogin, onBack }: LoginProps) {
 
     setLoading(true);
 
+    const emailSafe = signupEmail.trim().replace(/\./g, '_');
+    const newUser = {
+      username: signupUsername.trim(),
+      email: signupEmail.trim(),
+      password: signupPassword.trim(),
+      macAddress: '',
+      isAdmin: false,
+      isGuest: false,
+      createdAt: new Date().toISOString()
+    };
+
+    // Fast timeout helper
+    const withTimeout = async <T,>(promise: Promise<T>, timeoutMs = 1500): Promise<T> => {
+      return Promise.race([
+        promise,
+        new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
+      ]);
+    };
+
+    // 1. Always save locally first so we have the user instantly
     try {
-      const emailSafe = signupEmail.trim().replace(/\./g, '_');
-      const userRef = ref(db, `users/${emailSafe}`);
+      const localUsersStr = localStorage.getItem('almalaki_registered_users');
+      const localUsers = localUsersStr ? JSON.parse(localUsersStr) : {};
       
-      // Check if user already exists
-      const snapshot = await get(userRef);
-      if (snapshot.exists()) {
+      if (localUsers[signupEmail.toLowerCase().trim()] || localUsers[emailSafe]) {
         setError('هذا البريد الإلكتروني مسجل لدينا بالفعل!');
         setLoading(false);
         return;
       }
 
-      // Register new user
-      const newUser = {
-        username: signupUsername.trim(),
-        email: signupEmail.trim(),
-        password: signupPassword.trim(),
-        macAddress: '',
-        createdAt: new Date().toISOString()
-      };
-
-      await set(userRef, newUser);
-
-      // Save active session
-      const userSession = {
-        email: newUser.email,
-        username: newUser.username,
-        isGuest: false,
-        isAdmin: false,
-        loginTime: new Date().toISOString()
-      };
-      localStorage.setItem('almalaki_user', JSON.stringify(userSession));
-
-      setSuccess('تم تسجيل الحساب الجديد بنجاح! جاري الدخول...');
-      setTimeout(() => {
-        setLoading(false);
-        onLogin(false); // redirect to user home
-      }, 1200);
-
-    } catch (err) {
-      console.error(err);
-      setError('فشل في تسجيل الحساب. يرجى التحقق من اتصال الإنترنت.');
-      setLoading(false);
+      localUsers[signupEmail.toLowerCase().trim()] = newUser;
+      localStorage.setItem('almalaki_registered_users', JSON.stringify(localUsers));
+    } catch (e) {
+      console.error('Error saving local fallback user:', e);
     }
+
+    // 2. Try to sync to Firebase in the background
+    try {
+      const userRef = ref(db, `users/${emailSafe}`);
+      await withTimeout(set(userRef, newUser), 1500);
+      console.log('Successfully synced new user to Firebase!');
+    } catch (fbErr) {
+      console.warn('Could not sync new user to Firebase (timeout/offline), saved locally instead.', fbErr);
+    }
+
+    // 3. Save active session
+    const userSession = {
+      email: newUser.email,
+      username: newUser.username,
+      isGuest: false,
+      isAdmin: false,
+      loginTime: new Date().toISOString()
+    };
+    localStorage.setItem('almalaki_user', JSON.stringify(userSession));
+
+    setSuccess('تم تسجيل الحساب الجديد بنجاح! جاري الدخول...');
+    setTimeout(() => {
+      setLoading(false);
+      onLogin(false); // redirect to user home
+    }, 1200);
   };
 
   // Handle Social Mock Login
