@@ -1,5 +1,6 @@
 {
-  "name": "الملكي نت TV",
-  "description": "تطبيق لمشاهدة القنوات والبث المباشر والمسلسلات والأفلام",
-  "requestFramePermissions": []
+  "name": "أستراحة الأمير نت",
+  "description": "منصة المشاهدة العربية الاحترافية للمسلسلات والأفلام وقنوات البث المباشر والترفيه",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

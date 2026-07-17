@@ -1,77 +1,39 @@
-@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&family=Pacifico&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Almarai", sans-serif;
+  --font-sans: "Cairo", "Almarai", ui-sans-serif, system-ui, sans-serif;
+  --font-cairo: "Cairo", sans-serif;
+  --font-tajawal: "Tajawal", sans-serif;
   --font-pacifico: "Pacifico", cursive;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
-  50% { transform: translateY(-20px) translateX(10px) rotate(5deg); }
-}
-
-@keyframes rain {
-  0% { transform: translateY(-100vh) translateX(0); }
-  100% { transform: translateY(100vh) translateX(-20px); }
-}
-
-@keyframes snow {
-  0% { transform: translateY(-100vh) rotate(0deg); }
-  100% { transform: translateY(100vh) rotate(360deg); }
-}
-
-@keyframes gradientBG {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.animate-gradient-bg {
-  background: linear-gradient(-45deg, #0f172a, #1e293b, #0f172a, #1e293b);
-  background-size: 400% 400%;
-  animation: gradientBG 15s ease infinite;
-}
-
-.bubble {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(5px);
-  animation: float 8s infinite ease-in-out;
-  pointer-events: none;
-}
-
-.rain-drop {
-  position: fixed;
-  width: 1.5px;
-  height: 80px;
-  background: linear-gradient(transparent, rgba(255,255,255,0.25));
-  animation: rain 1.2s linear infinite;
-  pointer-events: none;
-}
-
-.snow-flake {
-  position: fixed;
-  width: 5px;
-  height: 5px;
-  background: white;
-  border-radius: 50%;
-  filter: blur(0.5px);
-  animation: snow 4s linear infinite;
-  pointer-events: none;
-}
-
-html {
-  scroll-behavior: smooth;
-  scrollbar-gutter: stable;
+  
+  --color-primary: #FF5733;
+  --color-secondary: #1F2937;
+  --color-dark: #0F172A;
 }
 
 body {
-  font-family: 'Almarai', sans-serif;
-  color: #fff;
-  background-color: #0f172a;
-  overflow-y: auto;
+  font-family: var(--font-sans);
+  background-color: #0F172A;
+  color: white;
+  direction: rtl;
 }
 
+/* Custom scrollbar for an elegant dark theme experience */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1F2937;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FF5733;
+}
