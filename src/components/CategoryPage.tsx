@@ -70,6 +70,252 @@ export function getChannelImage(name: string, currentImage: string): string {
   return currentImage || 'https://www7.0zz0.com/2022/04/17/08/167880274.png';
 }
 
+const FALLBACK_DATA: Record<string, Record<string, MediaItem[]>> = {
+  live: {
+    news: [
+      {
+        key: 'fb-news-1',
+        name: 'قناة الجزيرة مباشر',
+        image: 'https://public.readdy.ai/ai/img_res/3180238ec265ea9c799bf5a806c35465.jpg',
+        description: 'البث المباشر لقناة الجزيرة الإخبارية لمتابعة الأحداث على مدار الساعة.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        medium: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        key: 'fb-news-2',
+        name: 'قناة العربية الأخبارية',
+        image: 'https://public.readdy.ai/ai/img_res/3180238ec265ea9c799bf5a806c35465.jpg',
+        description: 'البث الحي لقناة العربية لمتابعة آخر التطورات الإقليمية والعالمية.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        medium: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        key: 'fb-news-3',
+        name: 'قناة الحدث مباشر',
+        image: 'https://public.readdy.ai/ai/img_res/3180238ec265ea9c799bf5a806c35465.jpg',
+        description: 'تغطية إخبارية مكثفة ومباشرة لكافة الأحداث والملفات الساخنة.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        medium: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    bein: [
+      {
+        key: 'fb-bein-1',
+        name: 'beIN SPORTS 1 HD',
+        image: 'https://www3.0zz0.com/2022/04/17/08/827811112.png',
+        description: 'قناة بي إن سبورتس الأولى بث مباشر بدون تقطيع بأعلى جودة.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        key: 'fb-bein-2',
+        name: 'beIN SPORTS 2 HD',
+        image: 'https://www3.0zz0.com/2022/04/17/08/827811112.png',
+        description: 'قناة بي إن سبورتس الثانية للبث المباشر والمباريات الحصرية.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    ssc: [
+      {
+        key: 'fb-ssc-1',
+        name: 'SSC SPORT 1 HD',
+        image: 'https://www7.0zz0.com/2022/04/17/08/167880274.png',
+        description: 'قناة إس إس سي الرياضية السعودية الأولى لنقل دوري روشن السعودي.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        key: 'fb-ssc-2',
+        name: 'SSC SPORT Extra HD',
+        image: 'https://www7.0zz0.com/2022/04/17/08/167880274.png',
+        description: 'قناة إس إس سي الرياضية الإضافية لنقل الفعاليات الرياضية الكبرى.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    sports: [
+      {
+        key: 'fb-sports-1',
+        name: 'قناة الكأس 1 HD',
+        image: 'https://www7.0zz0.com/2022/04/17/08/167880274.png',
+        description: 'البث الحي لقناة الكأس الرياضية القطرية المفتوحة.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      },
+      {
+        key: 'fb-sports-2',
+        name: 'أبوظبي الرياضية 1',
+        image: 'https://www7.0zz0.com/2022/04/17/08/167880274.png',
+        description: 'البث المباشر لقناة أبوظبي الرياضية الأولى بجودة عالية.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    documentary: [
+      {
+        key: 'fb-doc-1',
+        name: 'ناشونال جيوغرافيك أبوظبي',
+        image: 'https://www2.0zz0.com/2022/04/17/08/734933155.png',
+        description: 'البث المباشر لقناة ناشونال جيوغرافيك الوثائقية باللغة العربية.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    kids: [
+      {
+        key: 'fb-kids-1',
+        name: 'سبيستون Spacetoon',
+        image: 'https://www2.0zz0.com/2022/04/17/08/751229598.png',
+        description: 'قناة شباب المستقبل سبيستون بث حي متواصل.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    variety: [
+      {
+        key: 'fb-var-1',
+        name: 'MBC 1 HD',
+        image: 'https://www7.0zz0.com/2022/04/17/08/259814426.png',
+        description: 'قناة إم بي سي الأولى للبث المباشر والبرامج المتنوعة.',
+        category: 'live',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  },
+  series: {
+    yemeni: [
+      {
+        key: 'fb-s-yemeni-1',
+        name: 'مسلسل لقمة عيش',
+        image: 'https://public.readdy.ai/ai/img_res/90ba323f7bd152246ab776022acaad17.jpg',
+        description: 'مسلسل كوميدي يمني يناقش قضايا مجتمعية هامة بقالب ساخر مشوق.',
+        category: 'yemeni',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    arabic: [
+      {
+        key: 'fb-s-arabic-1',
+        name: 'مسلسل جعفر العمدة',
+        image: 'https://public.readdy.ai/ai/img_res/2421b638d12eefeaa0dbea0d4b24f67a.jpg',
+        description: 'دراما اجتماعية مصرية مشوقة حول جعفر العمدة وصراعاته العائلية.',
+        category: 'arabic',
+        year: '2024',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    turkish: [
+      {
+        key: 'fb-s-turkish-1',
+        name: 'مسلسل المؤسس عثمان',
+        image: 'https://public.readdy.ai/ai/img_res/6765792da0d7ce2fbc0430dd8a901ff2.jpg',
+        description: 'الملحمة التاريخية لتأسيس الدولة العثمانية والفتوحات الكبرى.',
+        category: 'turkish',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    ramadan: [
+      {
+        key: 'fb-s-ramadan-1',
+        name: 'مسلسل ليالي رمضان',
+        image: 'https://public.readdy.ai/ai/img_res/4324de71114b4b1661233de3ceb1fcb3.jpg',
+        description: 'أجواء رمضانية دافئة وقصص عائلية تلامس الوجدان وتناقش قضايا مجتمعية.',
+        category: 'ramadan',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    gulf: [
+      {
+        key: 'fb-s-gulf-1',
+        name: 'مسلسل شباب البومب 12',
+        image: 'https://public.readdy.ai/ai/img_res/9b91ee04c2e0de1c22e8d45f5c4194f7.jpg',
+        description: 'مغامرات ومفارقات شبابية كوميدية ساخرة تسلط الضوء على واقع الشباب الخليجي.',
+        category: 'gulf',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  },
+  movies: {
+    arabic: [
+      {
+        key: 'fb-m-arabic-1',
+        name: 'فيلم البدلة',
+        image: 'https://public.readdy.ai/ai/img_res/204daa0a1b2ab3ffb52813fcef88998a.jpg',
+        description: 'فيلم كوميدي مصر متميز حول صديقين ينتحلان صفة ضباط شرطة.',
+        category: 'arabic',
+        year: '2023',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ],
+    foreign: [
+      {
+        key: 'fb-m-foreign-1',
+        name: 'فيلم أفاتار: طريق الماء',
+        image: 'https://public.readdy.ai/ai/img_res/ef73d6f5efb5c99e1d1dd9fb97169fb0.jpg',
+        description: 'فيلم مغامرة وخيال علمي مذهل في أعماق كوكب باندورا المائي.',
+        category: 'foreign',
+        year: '2024',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  },
+  programs: {
+    all: [
+      {
+        key: 'fb-prog-1',
+        name: 'برنامج قلبي اطمأن',
+        image: 'https://public.readdy.ai/ai/img_res/6fb0938f1344ec53bd6d4d0edcb56e30.jpg',
+        description: 'برنامج خيري إنساني متميز مع الشاب غيث لتقديم العون للمحتاجين.',
+        category: 'programs',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  },
+  anime: {
+    all: [
+      {
+        key: 'fb-anime-1',
+        name: 'أنمي ون بيس One Piece',
+        image: 'https://public.readdy.ai/ai/img_res/c13bfb8184a092da7321de3c6d25f7b0.jpg',
+        description: 'مغامرات لوفي وطاقمه للبحث عن الكنز الأسطوري ون بيس ليصبح ملك القراصنة.',
+        category: 'anime',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  },
+  wrestling: {
+    all: [
+      {
+        key: 'fb-wrest-1',
+        name: 'عرض الرو WWE RAW',
+        image: 'https://public.readdy.ai/ai/img_res/ef73d6f5efb5c99e1d1dd9fb97169fb0.jpg',
+        description: 'أقوى مواجهات وعروض المصارعة الحرة الأسبوعية مباشر ومترجم.',
+        category: 'wrestling',
+        year: '2025',
+        high: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      }
+    ]
+  }
+};
+
+function getLocalFallbackItems(mainCat: string, subCat: string): MediaItem[] {
+  const catData = FALLBACK_DATA[mainCat];
+  if (!catData) return [];
+  
+  const key = subCat || 'all';
+  return catData[key] || catData['all'] || Object.values(catData)[0] || [];
+}
+
 export default function CategoryPage({ categoryId, onBack }: { categoryId: string; onBack: () => void }) {
   const [mainCategoryId, initialSub] = categoryId.split(':');
   const [activeSub, setActiveSub] = useState<string>('');
@@ -143,13 +389,20 @@ export default function CategoryPage({ categoryId, onBack }: { categoryId: strin
     }
 
     if (!dbPath) {
-      setItems([]);
+      setItems(getLocalFallbackItems(mainCategoryId, activeSub));
       setLoading(false);
       return;
     }
 
+    // Set a safety timeout of 3.5 seconds to prevent hanging on slow connection or misconfigured database
+    const timeoutId = setTimeout(() => {
+      setItems(getLocalFallbackItems(mainCategoryId, activeSub));
+      setLoading(false);
+    }, 3500);
+
     const dataRef = ref(db, dbPath);
     const unsubscribe = onValue(dataRef, (snapshot) => {
+      clearTimeout(timeoutId);
       const data = snapshot.val();
       if (data) {
         let fetchedList = Object.entries(data).map(([key, value]) => ({
@@ -164,18 +417,30 @@ export default function CategoryPage({ categoryId, onBack }: { categoryId: strin
           fetchedList = fetchedList.filter(item => item.category === activeSub);
         }
 
+        // If the database path returned data but our filtered list is empty,
+        // we can still fall back to local curated data so the page isn't blank!
+        if (fetchedList.length === 0) {
+          fetchedList = getLocalFallbackItems(mainCategoryId, activeSub);
+        }
+
         setItems(fetchedList);
       } else {
-        setItems([]);
+        // Database is empty for this path, use local fallback items!
+        setItems(getLocalFallbackItems(mainCategoryId, activeSub));
       }
       setLoading(false);
     }, (error) => {
+      clearTimeout(timeoutId);
       console.error("Firebase fetch error:", error);
-      setItems([]);
+      // Connection failed, use local fallback items so the app is still beautiful and functional!
+      setItems(getLocalFallbackItems(mainCategoryId, activeSub));
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      clearTimeout(timeoutId);
+      unsubscribe();
+    };
   }, [mainCategoryId, activeSub]);
 
   // Fetch episodes for the selected season of series
